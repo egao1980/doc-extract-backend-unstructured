@@ -21,7 +21,7 @@
       ((listp element)
        (or (cdr (assoc s element :test #'equal))
            (cdr (assoc key element :test #'equal))
-           (getf element kw)
+           (and (not (consp (first element))) (getf element kw))
            (cdr (assoc kw element)))))))
 
 (defun element-type-name (element)
@@ -82,60 +82,22 @@
     (when (and id (plusp (length (string id))))
       (string id))))
 
-(defun %strip-tags (html)
-  (let ((out (make-array (length html) :element-type 'character
-                         :fill-pointer 0)))
-    (loop with i = 0
-          with n = (length html)
-          while (< i n)
-          do (let ((c (char html i)))
-               (if (char= c #\<)
-                   (let ((gt (position #\> html :start i)))
-                     (setf i (if gt (1+ gt) n)))
-                   (progn
-                     (vector-push c out)
-                     (incf i)))))
-    (string-trim '(#\Space #\Tab #\Newline #\Return) (copy-seq out))))
+(defun %cell-text (cell)
+  (string-trim '(#\Space #\Tab #\Newline #\Return)
+               (html-protocol:element-text cell)))
 
 (defun %html-table-rows (html)
-  (let ((rows '())
-        (start 0))
-    (loop
-      (let ((tr (search "<tr" html :start2 start :test #'char-equal)))
-        (unless tr
-          (return (nreverse rows)))
-        (let* ((gt (position #\> html :start tr))
-               (end (and gt (search "</tr>" html :start2 gt :test #'char-equal))))
-          (unless (and gt end)
-            (return (nreverse rows)))
-          (let ((inner (subseq html (1+ gt) end))
-                (cells '())
-                (cstart 0)
-                (headers 0))
-            (loop
-              (let ((th (search "<th" inner :start2 cstart :test #'char-equal))
-                    (td (search "<td" inner :start2 cstart :test #'char-equal)))
-                (let ((open (cond
-                              ((and th td) (min th td))
-                              (th th)
-                              (td td)
-                              (t nil))))
-                  (unless open
-                    (return))
-                  (let* ((header-p (eql open th))
-                         (gt (position #\> inner :start open))
-                         (close-tag (if header-p "</th>" "</td>"))
-                         (close (and gt (search close-tag inner :start2 gt
-                                                :test #'char-equal))))
-                    (unless (and gt close)
-                      (return))
-                    (when header-p (incf headers))
-                    (push (list :text (%strip-tags (subseq inner (1+ gt) close))
-                                :header-p header-p)
-                          cells)
-                    (setf cstart (+ close (length close-tag)))))))
-            (push (nreverse cells) rows)
-            (setf start (+ end 5))))))))
+  "Rows of HTML's <tr> elements: each a list of (:text :header-p) cells."
+  (let ((doc (handler-case (html-protocol:parse html)
+               (html-protocol:html-error () nil))))
+    (when doc
+      (loop for tr in (html-protocol:select doc "tr")
+            collect (loop for cell in (html-protocol:html-element-children tr)
+                          for name = (and (html-protocol:html-element-p cell)
+                                          (html-protocol:html-element-name cell))
+                          when (member name '("th" "td") :test #'string-equal)
+                            collect (list :text (%cell-text cell)
+                                          :header-p (string-equal name "th")))))))
 
 (defun %make-table-block (element)
   (let* ((md (element-metadata element))
