@@ -28,6 +28,38 @@
     (ok (equal "Title" (element-field (second els) "type")))
     (ok (equal "Quarterly Report" (element-field (second els) "text")))))
 
+(deftest decode-json-shapes-and-escapes
+  ;; Arrays come back as lists and null as NIL (the shape callers rely on).
+  (let ((v (decode-unstructured-json
+            "[{\"text\":\"caf\\u00e9 \\ud83d\\ude00\",\"n\":null,\"xs\":[1,2.5]}]")))
+    (ok (listp v))
+    (ok (equal (format nil "caf~C ~C" (code-char #xe9) (code-char #x1f600))
+               (element-field (first v) "text")))
+    (ok (null (element-field (first v) "n")))
+    (ok (equalp '(1 2.5) (element-field (first v) "xs"))))
+  (ok (equal '("é")
+             (decode-unstructured-json
+              (encoding-protocol:encode "[\"é\"]" :encoding :utf-8))))
+  (ok (signals (decode-unstructured-json "{\"a\":") 'doc-extract-protocol:doc-extract-error)))
+
+(deftest table-cells-through-html-protocol
+  (let* ((el (list (cons "type" "Table")
+                   (cons "text" "x")
+                   (cons "metadata"
+                         (list (cons "text_as_html"
+                                     "<table><tr><th>A &amp; B</th><td><b>1</b>2</td></tr></table>")))))
+         (doc (elements->document (list el)))
+         (tb (first (doc-extract-protocol:extracted-document-blocks doc)))
+         (cells (doc-extract-protocol:table-block-cells tb)))
+    (ok (= 1 (doc-extract-protocol:table-block-rows tb)))
+    (ok (= 2 (doc-extract-protocol:table-block-cols tb)))
+    (ok (equal "A & B"
+               (doc-extract-protocol:text-block-text
+                (first (doc-extract-protocol:table-cell-content (first cells))))))
+    (ok (equal "12"
+               (doc-extract-protocol:text-block-text
+                (first (doc-extract-protocol:table-cell-content (second cells))))))))
+
 (deftest section-inference-from-elements
   (let* ((doc (elements->document (fixture-elements) :format :pdf
                                   :source "sample.pdf"))

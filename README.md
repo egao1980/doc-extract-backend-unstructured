@@ -31,12 +31,14 @@ Default endpoint: `http://127.0.0.1:8000`. If the endpoint already includes `/ge
 
 ## Element → document mapping
 
+JSON goes through json-protocol (jzon backend): objects are hash-tables, arrays lists, null NIL; malformed JSON signals `doc-extract-error` with the json-protocol condition as cause. Since 0.1.2 numbers with a fraction are double-floats.
+
 Unstructured returns a JSON list of elements. `extract-document` is the primary path:
 
 - `Title` opens a `section`
 - following `NarrativeText` / `ListItem` / `Table` nest under the last title
 - consecutive `ListItem`s become one `list-block`
-- `Table` uses `metadata.text_as_html` when present
+- `Table` uses `metadata.text_as_html` when present, parsed with html-protocol (entities decoded)
 - `Header` / `Footer` are `:furniture` at the document root
 - `Image` → `image-block`; `CodeSnippet` / `Formula` → `code-block`
 
