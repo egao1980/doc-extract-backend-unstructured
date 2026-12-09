@@ -1,7 +1,7 @@
 (defsystem "doc-extract-backend-unstructured"
   :version "0.1.2"
   :description "Unstructured-API HTTP backend for doc-extract-protocol (http-protocol multipart; injectable http-fn)"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("doc-extract-protocol" (:version "http-protocol" "0.4.1") "encoding-protocol"
                (:version "json-protocol" "0.3.0") "json-backend-jzon"
