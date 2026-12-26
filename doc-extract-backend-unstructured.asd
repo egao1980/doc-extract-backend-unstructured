@@ -1,11 +1,10 @@
 (defsystem "doc-extract-backend-unstructured"
-  :version "0.1.2"
+  :version "0.1.3"
   :description "Unstructured-API HTTP backend for doc-extract-protocol (http-protocol multipart; injectable http-fn)"
   :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("doc-extract-protocol" (:version "http-protocol" "0.4.1") "encoding-protocol"
-               (:version "json-protocol" "0.3.0") "json-backend-jzon"
-               (:version "html-protocol" "0.1.3") "html-backend-plump")
+               (:version "json-protocol" "0.22.0") (:version "html-protocol" "0.1.3") "html-backend-plump")
   ;; mime-protocol is a dependency of http-protocol 0.4.1; the CI client image
   ;; still walks its loaded 0.4.0 and misses it (egao1980/cl-repository#129).
   :properties (:cl-repo (:ci (:with ("mime-protocol"))))
