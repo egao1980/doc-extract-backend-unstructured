@@ -1,6 +1,6 @@
 (in-package #:doc-extract-backend-unstructured)
 
-;;; Unstructured element JSON through json-protocol (default backend jzon).
+;;; Unstructured element JSON through json-protocol.
 
 (defun %json->elements (value)
   "json-protocol value → the element shape: arrays as lists, null as NIL."
